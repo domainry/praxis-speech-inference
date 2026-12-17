@@ -1,0 +1,17 @@
+services:
+  inference:
+    ports: !reset []
+    environment:
+      RECORDER_INFERENCE_TOKEN: ""
+      RECORDER_INFERENCE_TOKEN_FILE: /run/secrets/recorder_inference_token
+    secrets:
+      - recorder_inference_token
+
+networks:
+  default:
+    external: true
+    name: ${RECORDER_INFERENCE_DOCKER_NETWORK:?Set the Docker network shared with Recorder Runtime}
+
+secrets:
+  recorder_inference_token:
+    file: ${RECORDER_INFERENCE_TOKEN_HOST_FILE:?Set the absolute path to the shared inference token file}

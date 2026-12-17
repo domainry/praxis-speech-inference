@@ -1,0 +1,20 @@
+services:
+  inference:
+    environment:
+      RECORDER_DIARIZATION_BINARY: /opt/nemo-speech/bin/nemo-speech
+      RECORDER_DIARIZATION_MODEL_FILE: /opt/nemotron-diarization.gguf
+      RECORDER_DIARIZATION_MODE: ${RECORDER_DIARIZATION_MODE:-window}
+      RECORDER_VOICE_NATIVE_GUARD: ${RECORDER_VOICE_NATIVE_GUARD:-false}
+    volumes:
+      - type: bind
+        source: ${RECORDER_DIARIZATION_PACKAGE_DIR:?Set the extracted Linux CPU package directory}
+        target: /opt/nemo-speech
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RECORDER_DIARIZATION_WEIGHTS_FILE:?Set the Nemotron diarization model file}
+        target: /opt/nemotron-diarization.gguf
+        read_only: true
+        bind:
+          create_host_path: false

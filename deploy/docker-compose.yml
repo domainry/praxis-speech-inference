@@ -1,0 +1,25 @@
+services:
+  inference:
+    build: ..
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      RECORDER_MAX_AUDIO_SECONDS: ${RECORDER_MAX_AUDIO_SECONDS:-3600}
+      RECORDER_INFERENCE_THREADS: ${RECORDER_INFERENCE_THREADS:-4}
+      RECORDER_SPEAKER_MODEL: ${RECORDER_SPEAKER_MODEL:-campplus-zh}
+      RECORDER_INFERENCE_TOKEN: ${RECORDER_INFERENCE_TOKEN:-}
+      RECORDER_INFERENCE_METRICS_TOKEN: ${RECORDER_INFERENCE_METRICS_TOKEN:-}
+      RECORDER_VOICE_OVERLAP_MODEL_FILE: ${RECORDER_VOICE_OVERLAP_MODEL_FILE:-}
+      RECORDER_TRANSCRIPT_VAD_FILE: ${RECORDER_TRANSCRIPT_VAD_FILE:-}
+    volumes:
+      - type: bind
+        source: ${RECORDER_MODEL_DIR:-../data/models}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      start_period: 90s

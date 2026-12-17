@@ -1,0 +1,10 @@
+funasr==1.4.29
+modelscope==1.35.3
+torch==2.8.0
+torchaudio==2.8.0
+numpy==1.26.4
+scipy==1.17.1
+rapidfuzz==3.14.7
+scikit-learn==1.9.1
+soundfile==0.13.1
+onnxruntime==1.23.2
