@@ -9,10 +9,10 @@ RUN pip install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https:
     pip install --no-cache-dir -r requirements.txt
 RUN groupadd --gid 10001 recorder && useradd --uid 10001 --gid recorder --create-home recorder
 
-COPY requirements-monitoring.txt ./
-RUN pip install --no-cache-dir -r requirements-monitoring.txt
+COPY requirements-monitoring.txt requirements-tracing.txt ./
+RUN pip install --no-cache-dir -r requirements-monitoring.txt -r requirements-tracing.txt
 
-COPY aliyun_asr.py inference_metrics.py models.py multilingual.py qwen3_asr_engine.py server.py sentence_turns.py speakers.py speaker_overlap.py speech_confirmation.py speaker_tracks.py native_diarization.py native_voice_worker.py voiceprint.py voice_match.py voice_scoring.py ./
+COPY aliyun_asr.py inference_metrics.py models.py multilingual.py qwen3_asr_engine.py server.py sentence_turns.py speakers.py speaker_overlap.py speech_confirmation.py speaker_tracks.py native_diarization.py native_voice_worker.py tracing.py voiceprint.py voice_match.py voice_scoring.py ./
 USER recorder
 RUN python -c "import server, native_voice_worker"
 EXPOSE 8000

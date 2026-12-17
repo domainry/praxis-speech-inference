@@ -1,0 +1,31 @@
+FROM python:3.11-slim
+
+# AWS Lambda Web Adapter bridges Lambda invocations directly to our HTTP server.
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=8000 \
+    RECORDER_INFERENCE_ADDR=0.0.0.0 \
+    RECORDER_INFERENCE_PORT=8000 \
+    RECORDER_MODEL_DIR=/mnt/models \
+    RECORDER_WARMUP_MODE=async \
+    AWS_LWA_PORT=8000 \
+    AWS_LWA_READINESS_CHECK_PATH=/healthz \
+    AWS_LWA_READINESS_CHECK_PORT=8000 \
+    AWS_LWA_ASYNC_INIT=true \
+    AWS_LWA_INVOKE_MODE=buffered
+
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt requirements-monitoring.txt requirements-tracing.txt ./
+RUN pip install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --no-cache-dir -r requirements.txt -r requirements-monitoring.txt -r requirements-tracing.txt
+
+COPY aliyun_asr.py inference_metrics.py models.py multilingual.py qwen3_asr_engine.py server.py sentence_turns.py speakers.py speaker_overlap.py speech_confirmation.py speaker_tracks.py native_diarization.py native_voice_worker.py tracing.py voiceprint.py voice_match.py voice_scoring.py ./
+
+RUN python -c "import server, native_voice_worker, tracing"
+
+EXPOSE 8000
+CMD ["python", "server.py", "serve"]

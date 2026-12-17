@@ -1,0 +1,10 @@
+[
+  {
+    "targets": ["praxis-speech-inference:8000"],
+    "labels": {
+      "deployment_environment": "production",
+      "owner": "speech-inference",
+      "service_name": "praxis-speech-inference"
+    }
+  }
+]

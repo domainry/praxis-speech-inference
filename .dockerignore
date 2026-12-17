@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !requirements-monitoring.txt
+!requirements-tracing.txt
 !aliyun_asr.py
 !inference_metrics.py
 !models.py
@@ -14,6 +15,7 @@
 !speaker_tracks.py
 !native_diarization.py
 !native_voice_worker.py
+!tracing.py
 !voiceprint.py
 !voice_match.py
 !voice_scoring.py

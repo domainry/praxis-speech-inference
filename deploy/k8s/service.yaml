@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: praxis-speech-inference
+  labels:
+    app.kubernetes.io/name: praxis-speech-inference
+    app.kubernetes.io/component: inference
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: praxis-speech-inference
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP

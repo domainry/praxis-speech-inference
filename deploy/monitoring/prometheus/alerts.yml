@@ -1,0 +1,90 @@
+groups:
+  - name: praxis-speech-inference
+    rules:
+      - alert: PraxisSpeechInferenceDown
+        expr: up{job="praxis-speech-inference"} == 0 or recorder_inference_ready == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: praxis-speech-inference
+        annotations:
+          summary: "Praxis Speech Inference service is down or not ready"
+          description: "Instance {{ $labels.instance }} has been unreachable or unready (ready=0) for more than 2 minutes."
+
+      - alert: PraxisSpeechInferenceVoiceprintDegraded
+        expr: recorder_inference_ready == 1 and recorder_inference_voiceprint_ready == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: praxis-speech-inference
+        annotations:
+          summary: "Voiceprint quality guard is degraded"
+          description: "Transcription is still serving on {{ $labels.instance }}, but voiceprint extraction is unavailable (voiceprint_ready=0) for more than 5 minutes."
+
+      - alert: PraxisSpeechInferenceHighErrorRate
+        expr: |
+          (
+            sum(rate(recorder_inference_requests_total{outcome=~"failed|unavailable"}[5m]))
+            /
+            clamp_min(sum(rate(recorder_inference_requests_total[5m])), 1e-6)
+          ) > 0.05
+          and sum(rate(recorder_inference_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          service: praxis-speech-inference
+        annotations:
+          summary: "Speech inference failure/unavailable rate exceeded 5%"
+          description: "More than 5% of speech inference requests failed or returned unavailable over the last 5 minutes."
+
+      - alert: PraxisSpeechInferenceSaturationBusy
+        expr: |
+          (
+            sum(rate(recorder_inference_requests_total{outcome="busy"}[5m]))
+            /
+            clamp_min(sum(rate(recorder_inference_requests_total[5m])), 1e-6)
+          ) > 0.10
+          and sum(rate(recorder_inference_requests_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          service: praxis-speech-inference
+        annotations:
+          summary: "Speech inference busy/rejection ratio exceeded 10%"
+          description: "Model execution slot is saturated (>10% busy rejections in 5m). Consider scaling inference replicas."
+
+      - alert: PraxisSpeechInferenceUndeliveredResponses
+        expr: sum(increase(recorder_inference_requests_total{outcome="undelivered"}[10m])) >= 3
+        for: 2m
+        labels:
+          severity: warning
+          service: praxis-speech-inference
+        annotations:
+          summary: "Speech inference responses are not being delivered to callers"
+          description: "At least 3 inference responses failed delivery in 10 minutes. Check proxy/gateway timeouts and network stability."
+
+      - alert: PraxisSpeechInferenceCloudASRFallback
+        expr: sum(increase(recorder_inference_asr_fallback_total[5m])) >= 3
+        for: 1m
+        labels:
+          severity: warning
+          service: praxis-speech-inference
+        annotations:
+          summary: "Cloud ASR is falling back to local CPU model"
+          description: "Aliyun DashScope ASR failed and fell back to local inference >= 3 times in 5 minutes. Check API key, quota, or outbound network."
+
+      - alert: PraxisSpeechInferenceSlowRTF
+        expr: |
+          (
+            sum(rate(recorder_inference_processing_duration_seconds_sum{operation="transcribe"}[10m]))
+            /
+            clamp_min(sum(rate(recorder_inference_audio_seconds_total{operation="transcribe"}[10m])), 1e-6)
+          ) > 1.0
+          and sum(rate(recorder_inference_audio_seconds_total{operation="transcribe"}[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          service: praxis-speech-inference
+        annotations:
+          summary: "Transcription Real-Time Factor (RTF) exceeded 1.0"
+          description: "Average transcription processing time is slower than real-time audio duration over the last 10 minutes."

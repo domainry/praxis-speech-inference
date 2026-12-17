@@ -18,7 +18,7 @@
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt -r requirements-monitoring.txt
+.venv/bin/pip install -r requirements.txt -r requirements-monitoring.txt -r requirements-tracing.txt
 ./scripts/run-local.sh
 ```
 

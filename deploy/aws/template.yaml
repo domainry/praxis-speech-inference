@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Praxis Speech Inference serverless deployment on AWS Lambda (Container Image + Lambda Web Adapter)
+
+Parameters:
+  InferenceToken:
+    Type: String
+    NoEcho: true
+    Description: Shared Bearer token required by Praxis Assistant callers (RECORDER_INFERENCE_TOKEN)
+  AllowedAudioURLHosts:
+    Type: String
+    Default: ".s3.amazonaws.com"
+    Description: Comma-separated allowed hostnames or suffixes for S3 pre-signed audio_url downloads
+  ModelDir:
+    Type: String
+    Default: "/mnt/models"
+    Description: Model weights directory (e.g. EFS mount path /mnt/models or baked path /models)
+  ASRProvider:
+    Type: String
+    Default: "auto"
+    AllowedValues: ["auto", "local"]
+  SpeakerModel:
+    Type: String
+    Default: "campplus-zh"
+  MemorySizeMB:
+    Type: Number
+    Default: 4096
+    MinValue: 2048
+    MaxValue: 10240
+  EphemeralStorageMB:
+    Type: Number
+    Default: 2048
+    MinValue: 512
+    MaxValue: 10240
+  DashScopeAPIKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Optional Alibaba Cloud DashScope API key for cloud ASR
+
+Resources:
+  SpeechInferenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: praxis-speech-inference
+      PackageType: Image
+      Architectures:
+        - arm64
+      MemorySize: !Ref MemorySizeMB
+      Timeout: 900
+      EphemeralStorage:
+        Size: !Ref EphemeralStorageMB
+      FunctionUrlConfig:
+        AuthType: NONE
+      Environment:
+        Variables:
+          RECORDER_INFERENCE_SERVICE_NAME: praxis-speech-inference
+          RECORDER_INFERENCE_TOKEN: !Ref InferenceToken
+          RECORDER_MODEL_DIR: !Ref ModelDir
+          RECORDER_ASR_PROVIDER: !Ref ASRProvider
+          RECORDER_SPEAKER_MODEL: !Ref SpeakerModel
+          RECORDER_ALLOWED_AUDIO_URL_HOSTS: !Ref AllowedAudioURLHosts
+          DASHSCOPE_API_KEY: !Ref DashScopeAPIKey
+          RECORDER_MAX_AUDIO_SECONDS: "3600"
+      # Uncomment to mount an EFS access point holding /models:
+      # FileSystemConfigs:
+      #   - Arn: arn:aws:efs:REGION:ACCOUNT:access-point/fsap-xxxxxxxx
+      #     LocalMountPath: /mnt/models
+      # VpcConfig:
+      #   SubnetIds: [subnet-xxxx]
+      #   SecurityGroupIds: [sg-xxxx]
+    Metadata:
+      Dockerfile: Dockerfile.aws-lambda
+      DockerContext: ../..
+      DockerTag: latest
+
+Outputs:
+  InferenceEndpointUrl:
+    Description: HTTPS endpoint URL to set as RECORDER_INFERENCE_URL in praxis-assistant
+    Value: !GetAtt SpeechInferenceFunctionUrl.FunctionUrl
